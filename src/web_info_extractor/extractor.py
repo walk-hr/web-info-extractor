@@ -12,7 +12,7 @@ class WebInfo(TypedDict):
     links: list[str]
     link_count: int
 
-
+'''
 def _is_http_url(url: str) -> bool:
     if any(char.isspace() or ord(char) < 32 for char in url):
         return False
@@ -22,6 +22,26 @@ def _is_http_url(url: str) -> bool:
         return (
             parts.scheme in {"http", "https"}
             and bool(parts.hostname)
+            and "\\" not in parts.netloc
+            and parts.port != 0
+        )
+    except ValueError:
+        return False
+'''
+
+def _is_http_url(url: str) -> bool:
+    if any(char.isspace() or ord(char) < 32 for char in url):
+        return False
+
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname
+
+        if not hostname or hostname.startswith(".") or ".." in hostname:
+            return False
+
+        return (
+            parts.scheme in {"http", "https"}
             and "\\" not in parts.netloc
             and parts.port != 0
         )
@@ -39,6 +59,9 @@ def parse_html(html: str | bytes, base_url: str) -> WebInfo:
     for anchor in soup.find_all("a", href=True):
         href = anchor["href"].strip()
         if not href or href.startswith("#"):
+            continue
+        # 新增
+        if any(char.isspace() or ord(char) < 32 for char in href):
             continue
         try:
             # 避免 urljoin 将缺少主机名的绝对地址当作相对路径。
