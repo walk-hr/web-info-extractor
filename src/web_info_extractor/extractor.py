@@ -12,7 +12,8 @@ class WebInfo(TypedDict):
     links: list[str]
     link_count: int
 
-'''
+
+"""
 def _is_http_url(url: str) -> bool:
     if any(char.isspace() or ord(char) < 32 for char in url):
         return False
@@ -27,7 +28,8 @@ def _is_http_url(url: str) -> bool:
         )
     except ValueError:
         return False
-'''
+"""
+
 
 def _is_http_url(url: str) -> bool:
     if any(char.isspace() or ord(char) < 32 for char in url):
