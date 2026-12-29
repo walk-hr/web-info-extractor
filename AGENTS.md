@@ -2,57 +2,87 @@
 
 ## 1. 项目目标
 
-本项目是一个基于 Python 的网页信息提取工具。
-
-主要功能：
-
-- 接收用户输入的网页 URL。
-- 使用 requests 获取网页 HTML。
-- 使用 BeautifulSoup 解析网页标题和超链接。
-- 将相对链接转换为绝对链接。
-- 仅保留有效的 HTTP 和 HTTPS 链接。
-- 按首次出现顺序去重。
-- 输出网页标题、链接列表及链接数量。
-- 合理处理 HTTP 请求异常。
+- 用 requests 获取网页，默认超时 10 秒。用 BeautifulSoup 解析 HTML，不执行 JavaScript 或访问提取出的链接。
+- 以重定向后的最终 URL 补全相对链接，仅保留有效的 HTTP/HTTPS 地址，按首次出现顺序去重。
+- 返回 `title`、`links` 和 `link_count`。缺少标题时返回空字符串，无有效链接时返回空列表和 0。
+- 地址无效时抛出 `ValueError`，请求失败时抛出 `RuntimeError` 并保留原始异常。
 
 ## 2. 开发工具
 
-- Python 3.12
-- uv：管理 Python 环境及依赖。
-- requests：发送 HTTP 请求。
-- beautifulsoup4：解析 HTML。
-- pytest：自动化测试。
-- pytest-cov：覆盖率分析。
-- Ruff：代码质量检查及格式化。
-- pre-commit：Git 提交前检查。
-- Git：版本控制。
+使用 Python 3.12 和 uv 管理环境与依赖。用 pytest 和 pytest-cov 测试，Ruff 和 pre-commit 检查代码质量。
 
 ## 3. 项目结构
 
-- src/web_info_extractor/：存放项目源代码。
-- tests/：后续存放自动化测试。
-- pyproject.toml：项目及依赖配置。
-- uv.lock：依赖锁定文件。
-- README.md：项目说明。
+```text
+web-info-extractor/
+├── src/web_info_extractor/
+│   ├── __init__.py          # 公共接口与命令行入口 main()
+│   └── extractor.py         # URL 校验、网页请求与 HTML 解析
+├── tests/test_extractor.py  # 解析、请求、异常与命令行测试
+├── .gitignore               # Git 忽略规则
+├── .pre-commit-config.yaml  # Ruff 提交前检查
+├── .python-version          # 本地 Python 版本
+├── AGENTS.md                # Agent 开发规范
+├── pyproject.toml           # 依赖、构建、命令行入口与 Ruff 配置
+├── README.md                # 使用说明
+└── uv.lock                  # 依赖锁文件
+```
 
 ## 4. 编码规范
 
-- 遵循 PEP 8 编码规范。
-- 使用具有明确含义的变量名和函数名。
-- 为主要函数和类编写必要的文档字符串。
-- 尽量使用类型注解。
-- 将 HTML 解析与 HTTP 请求逻辑分离。
-- 避免不必要的复杂设计。
-- 核心业务代码原则上不超过150行。
+- 遵循 PEP 8，命名清晰，为主要函数和类添加类型注解及文档字符串。
+- `parse_html()` 只解析 HTML，`WebInfoExtractor.extract()` 负责请求并调用解析函数。
+- 核心业务代码约 100 行，原则上不超过 150 行，不计测试、配置、注释和空行。
 
 ## 5. Coding Agent 行为要求
 
-- 修改代码前先阅读本文件。
-- 仅完成当前开发阶段指定的任务。
-- 使用 uv 管理依赖，不直接使用 pip 安装项目依赖。
-- HTTP 请求必须设置超时。
-- 自动化测试不得依赖真实网站。
-- 不得通过覆盖率排除规则人为提高覆盖率。
-- 不得擅自修改 Git 提交历史。
-- 未经用户允许不得执行 Git commit 或 Git push。
-- 完成任务后说明修改的文件、实现内容及验证结果。
+- 修改前阅读本文件并检查工作区。只改任务涉及的文件，保留用户已有改动。
+- 使用 uv 管理依赖，不直接使用 pip。新增开发依赖用 `uv add --dev <包名>`。
+- 未经用户授权，不得提交、推送或改写 Git 历史。
+
+## 6. 环境恢复
+
+以下命令均在项目根目录执行。
+
+```bash
+uv sync --locked
+```
+
+## 7. 功能运行
+
+```bash
+uv run web-info-extractor "https://example.com/"
+```
+
+## 8. 自动化测试
+
+```bash
+uv run pytest -v
+uv run pytest --cov=web_info_extractor --cov-branch --cov-report=term-missing
+```
+
+- 用 `mock_get` 模拟 HTTP 请求，禁止访问真实网站。断言应核对实际结果或预期异常。
+- 业务代码语句覆盖率须达 100%，分支覆盖率至少 50%。禁止通过排除代码提高覆盖率。
+- 分项统计时追加 `--cov-report=json:coverage.json`，从 `totals` 分别计算两项覆盖率，并说明 `missing_branches` 中各分支的位置及未覆盖原因。
+
+## 9. 代码质量检查
+
+Ruff 行宽为 88，启用 `E4`、`E7`、`E9` 和 `F` 规则组。
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+## 10. Git Hook
+
+首次安装钩子后，提交时自动检查暂存的 Python 文件，不自动改写代码。
+
+```bash
+uv run pre-commit install
+uv run pre-commit run --all-files
+```
+
+## 11. 开发完成标准
+
+修改业务代码后，运行测试、覆盖率、Ruff 和 pre-commit 检查，按需更新文档。说明改动及实际验证结果，注明未执行或未通过的检查及原因。
